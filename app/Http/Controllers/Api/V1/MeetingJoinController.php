@@ -64,6 +64,7 @@ class MeetingJoinController extends Controller
                     'role' => 'host',
                     'status' => 'joined',
                     'joined_at' => now(),
+                    'left_at' => null,
                 ]
             );
 
@@ -88,6 +89,7 @@ class MeetingJoinController extends Controller
                     'token' => $token,
                     'livekit_host' => $this->liveKitService->getHostUrl(),
                     'room' => $meeting->uuid,
+                    'meeting' => $meeting,
                 ],
             ]);
         }
@@ -165,6 +167,7 @@ class MeetingJoinController extends Controller
                 'user_id' => $user->id,
                 'status' => 'joined',
                 'joined_at' => now(),
+                'left_at' => null,
             ]);
 
             $token = $this->liveKitService->generateToken($meeting, $user, $participant->role);
@@ -178,6 +181,7 @@ class MeetingJoinController extends Controller
                     'token' => $token,
                     'livekit_host' => $this->liveKitService->getHostUrl(),
                     'room' => $meeting->uuid,
+                    'meeting' => $meeting,
                 ],
             ]);
         }
@@ -288,6 +292,7 @@ class MeetingJoinController extends Controller
                 'token' => $token,
                 'livekit_host' => $this->liveKitService->getHostUrl(),
                 'room' => $meeting->uuid,
+                'meeting' => $meeting,
             ],
         ]);
     }

@@ -66,7 +66,7 @@ return [
     ],
 
     'livekit' => [
-        'host' => env('LIVEKIT_HOST', 'http://127.0.0.1:7880'),
+        'host' => env('LIVEKIT_HOST', 'wss://bestrecharge.in/livekit/'),
         'api_key' => env('LIVEKIT_API_KEY', 'devkey'),
         'api_secret' => env('LIVEKIT_API_SECRET', 'devsecretkeyforlivekittoken123456'),
     ],

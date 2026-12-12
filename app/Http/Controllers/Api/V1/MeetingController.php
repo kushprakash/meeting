@@ -243,40 +243,36 @@ class MeetingController extends Controller
             $meeting->update(['status' => 'ended']);
         }
 
+        // Single query for all participant states to reduce per-poll DB overhead
+        $allParticipants = MeetingParticipant::where('meeting_id', $meeting->id)
+            ->with('user:id,name,email')
+            ->get();
+
         // Check current requesting user's participant status
         $myParticipant = null;
         if ($user) {
-            $myParticipant = MeetingParticipant::where('meeting_id', $meeting->id)
-                ->where(function ($q) use ($user) {
-                    $q->where('user_id', $user->id)
-                        ->orWhere('email', strtolower($user->email));
-                })->first();
+            $userEmailLower = strtolower($user->email);
+            $myParticipant = $allParticipants->first(function ($p) use ($user, $userEmailLower) {
+                return $p->user_id === $user->id || strtolower((string) $p->email) === $userEmailLower;
+            });
         }
 
         $myStatus = $myParticipant ? $myParticipant->status : null;
         $isKickedOrRemoved = $myParticipant && in_array($myParticipant->status, ['removed', 'blocked', 'rejected']);
 
         // Active room participants (Joined or Approved with no left_at timestamp)
-        $activeParticipants = MeetingParticipant::where('meeting_id', $meeting->id)
-            ->whereIn('status', ['joined', 'approved'])
-            ->whereNull('left_at')
-            ->with('user:id,name,email')
-            ->get();
+        $activeParticipants = $allParticipants->filter(function ($p) {
+            return in_array($p->status, ['joined', 'approved']) && $p->left_at === null;
+        })->values();
 
-        // Check if Host has joined the room
-        $hasHost = $activeParticipants->contains(function ($p) use ($meeting) {
-            return ($p->role === 'host' || $p->user_id === $meeting->host_id) && $p->status === 'joined' && $p->left_at === null;
-        });
-
-        // Pending join requests for host - Always fetch if user is Host
+        // Pending join requests for host
         $pendingRequests = [];
         $isHost = $user && ($meeting->host_id === $user->id || strtolower($meeting->host?->email ?? '') === strtolower($user->email ?? ''));
 
         if ($isHost) {
-            $pendingRequests = MeetingParticipant::where('meeting_id', $meeting->id)
-                ->where('status', 'pending')
-                ->with('user:id,name,email')
-                ->get();
+            $pendingRequests = $allParticipants->filter(function ($p) {
+                return $p->status === 'pending';
+            })->values();
         }
 
         $meeting->setRelation('participants', $activeParticipants);
